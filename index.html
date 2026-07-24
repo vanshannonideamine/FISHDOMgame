@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Big Fish Eat Little Fish: Ocean Dominator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { overflow: hidden; background: linear-gradient(180deg, #001f3f, #005c97, #001122); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; text-align: center; }
+  .screen { position: absolute; width: 100vw; height: 100vh; display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(0, 15, 30, 0.85); backdrop-filter: blur(4px); }
+  .active { display: flex; }
+  h1 { font-size: 2.8rem; margin-bottom: 20px; text-shadow: 0 0 10px #00d2ff; }
+  h2 { font-size: 1.8rem; margin-bottom: 15px; }
+  .btn-group { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; }
+  button { padding: 14px 28px; font-size: 1.1rem; font-weight: bold; cursor: pointer; border-radius: 30px; border: 2px solid #00d2ff; background: #0088cc; color: #fff; box-shadow: 0 4px 15px rgba(0,210,255,0.4); transition: 0.2s; }
+  button:hover { background: #00d2ff; color: #000; transform: scale(1.05); }
+  #ui { position: absolute; top: 15px; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 30px; z-index: 10; pointer-events: none; }
+  #ui button { pointer-events: auto; padding: 8px 16px; font-size: 1rem; }
+  #scoreBox { font-size: 1.5rem; font-weight: bold; background: rgba(0,0,0,0.5); padding: 8px 20px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2); }
+  #skillBtn { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); z-index: 10; border-radius: 50px; padding: 15px 35px; font-size: 1.2rem; background: #ff9800; border-color: #ffe082; box-shadow: 0 4px 15px rgba(255,152,0,0.5); }
+  #skillBtn:disabled { background: #555; border-color: #777; box-shadow: none; cursor: not-allowed; opacity: 0.6; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+
+<div id="startScreen" class="screen active">
+  <h1>🐟 Ocean Dominator 🦈</h1>
+  <div class="btn-group">
+    <button onclick="selectMode('Single')">Single Player Mode</button>
+    <button onclick="selectMode('Team')">Three AI Team</button>
+  </div>
+</div>
+
+<div id="charScreen" class="screen">
+  <h2>Choose Your Character</h2>
+  <div class="btn-group">
+    <button onclick="startGame('Regular Fish')">🐟 Regular Fish (Dash)</button>
+    <button onclick="startGame('Shark')">🦈 Shark (Charge/Shield)</button>
+    <button onclick="startGame('Squid')">🦑 Squid (Ink Stun)</button>
+  </div>
+</div>
+
+<div id="gameScreen" class="screen" style="background:transparent; backdrop-filter:none;">
+  <div id="ui">
+    <button onclick="showScreen('startScreen')">☰ Menu</button>
+    <div id="scoreBox">Score: <span id="score">0</span></div>
+  </div>
+  <canvas id="canvas"></canvas>
+  <button id="skillBtn" onclick="useSkill()">⚡ Skill</button>
+</div>
+
+<div id="endScreen" class="screen">
+  <h1>Game Over</h1>
+  <h2>Final Score: <span id="finalScore">0</span></h2>
+  <h3 style="margin-bottom:20px; color:#00d2ff;">High Score: <span id="highScore">0</span></h3>
+  <div class="btn-group">
+    <button onclick="showScreen('charScreen')">Restart</button>
+    <button onclick="showScreen('startScreen')">Main Menu</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let animId, selectedMode = 'Single', charType = 'Regular Fish';
+let score = 0, highScore = localStorage.getItem('ocean_highScore') || 0;
+let player, foods = [], enemies = [], allies = [], inkClouds = [];
+let mouse = { x: 0, y: 0 };
+let skillCooldown = false, skillTimer = 0;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id !== 'gameScreen') cancelAnimationFrame(animId);
+}
+
+function selectMode(mode) { selectedMode = mode; showScreen('charScreen'); }
+
+function initCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', initCanvas);
+window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+window.addEventListener('touchmove', e => { if(e.touches[0]){ mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY; }});
+window.addEventListener('keydown', e => { if(e.code === 'Space' || e.code === 'Enter') useSkill(); });
+
+class Entity {
+  constructor(x, y, r, emoji, speed) {
+    this.x = x; this.y = y; this.r = r; this.emoji = emoji;
+    this.speed = speed; this.vx = 0; this.vy = 0;
+    this.invulnerable = false; this.stunned = false;
+  }
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    if (this.invulnerable) {
+      ctx.beginPath(); ctx.arc(0, 0, this.r + 5, 0, Math.PI*2);
+      ctx.strokeStyle = '#00ffff'; ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.font = `${this.r * 1.8}px serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(this.emoji, 0, 0);
+    ctx.restore();
+  }
+}
+
+function startGame(character) {
+  initCanvas();
+  charType = character;
+  showScreen('gameScreen');
+  score = 0;
+  document.getElementById('score').innerText = score;
+  mouse.x = canvas.width / 2; mouse.y = canvas.height / 2;
+
+  let emoji = '🐟';
+  if (charType === 'Shark') emoji = '🦈';
+  if (charType === 'Squid') emoji = '🦑';
+
+  player = new Entity(canvas.width / 2, canvas.height / 2, 20, emoji, 4);
+  foods = []; enemies = []; allies = []; inkClouds = [];
+
+  if (selectedMode === 'Team') {
+    allies.push(new Entity(player.x - 40, player.y - 40, 16, '🐠', 3.5));
+    allies.push(new Entity(player.x + 40, player.y + 40, 16, '🐠', 3.5));
+  }
+
+  resetSkillCooldown();
+  loop();
+}
+
+function useSkill() {
+  if (skillCooldown) return;
+  skillCooldown = true;
+  const btn = document.getElementById('skillBtn');
+  btn.disabled = true;
+
+  if (charType === 'Regular Fish') {
+    player.speed = 12;
+    setTimeout(() => { player.speed = 4; }, 500);
+  } else if (charType === 'Shark') {
+    player.speed = 8; player.invulnerable = true;
+    setTimeout(() => { player.speed = 4; player.invulnerable = false; }, 1500);
+  } else if (charType === 'Squid') {
+    inkClouds.push({ x: player.x, y: player.y, r: 150, alpha: 0.8 });
+    enemies.forEach(e => {
+      if (Math.hypot(e.x - player.x, e.y - player.y) < 150) e.stunned = true;
+    });
+    setTimeout(() => { enemies.forEach(e => e.stunned = false); }, 2000);
+  }
+
+  let cd = 5;
+  btn.innerText = `Cooldown (${cd}s)`;
+  let interval = setInterval(() => {
+    cd--;
+    if (cd > 0) btn.innerText = `Cooldown (${cd}s)`;
+    else {
+      clearInterval(interval);
+      resetSkillCooldown();
+    }
+  }, 1000);
+}
+
+function resetSkillCooldown() {
+  skillCooldown = false;
+  const btn = document.getElementById('skillBtn');
+  btn.disabled = false;
+  btn.innerText = '⚡ Skill';
+}
+
+function spawnEntities() {
+  if (foods.length < 25) {
+    const icons = ['🦐','🦀','🐚','🌿','⭐','🐠'];
+    foods.push(new Entity(Math.random()*canvas.width, Math.random()*canvas.height, 10, icons[Math.floor(Math.random()*icons.length)], 0));
+  }
+  if (enemies.length < 10) {
+    const r = Math.random() * (player.r * 2) + 10;
+    const side = Math.random() < 0.5 ? 0 : canvas.width;
+    enemies.push(new Entity(side, Math.random()*canvas.height, r, r > player.r ? '🐡' : '🐟', Math.random()*2 + 1));
+  }
+}
+
+function loop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  spawnEntities();
+
+  // Move Player
+  const dx = mouse.x - player.x;
+  const dy = mouse.y - player.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > 5) {
+    player.x += (dx / dist) * player.speed;
+    player.y += (dy / dist) * player.speed;
+  }
+  player.draw();
+
+  // Ink clouds
+  inkClouds.forEach((ink, index) => {
+    ctx.beginPath(); ctx.arc(ink.x, ink.y, ink.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(20, 0, 40, ${ink.alpha})`; ctx.fill();
+    ink.alpha -= 0.005;
+    if (ink.alpha <= 0) inkClouds.splice(index, 1);
+  });
+
+  // Allies
+  allies.forEach((ally, i) => {
+    if (!ally.stunned) {
+      const adx = (player.x + (i === 0 ? -30 : 30)) - ally.x;
+      const ady = (player.y + (i === 0 ? -30 : 30)) - ally.y;
+      ally.x += adx * 0.05; ally.y += ady * 0.05;
+    }
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ally.x, ally.y, ally.r + 3, 0, Math.PI*2);
+    ctx.strokeStyle = '#00ffcc'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+    ally.draw();
+  });
+
+  // Foods
+  foods.forEach((f, i) => {
+    f.draw();
+    if (Math.hypot(player.x - f.x, player.y - f.y) < player.r + f.r) {
+      foods.splice(i, 1);
+      score += 10; player.r += 0.3;
+      document.getElementById('score').innerText = score;
+    }
+  });
+
+  // Enemies
+  enemies.forEach((e, i) => {
+    if (!e.stunned) {
+      if (e.r > player.r) {
+        const edx = player.x - e.x, edy = player.y - e.y;
+        const edist = Math.hypot(edx, edy);
+        e.x += (edx / edist) * e.speed; e.y += (edy / edist) * e.speed;
+      } else {
+        e.x += e.speed;
+      }
+    }
+    e.draw();
+
+    // Check collision with Player
+    const pDist = Math.hypot(player.x - e.x, player.y - e.y);
+    if (pDist < player.r + e.r - 5) {
+      if (player.r >= e.r || player.invulnerable) {
+        enemies.splice(i, 1);
+        score += Math.floor(e.r * 2);
+        player.r += e.r * 0.1;
+        document.getElementById('score').innerText = score;
+      } else {
+        endGame();
+        return;
+      }
+    }
+  });
+
+  animId = requestAnimationFrame(loop);
+}
+
+function endGame() {
+  cancelAnimationFrame(animId);
+  if (score > highScore) { highScore = score; localStorage.setItem('ocean_highScore', highScore); }
+  document.getElementById('finalScore').innerText = score;
+  document.getElementById('highScore').innerText = highScore;
+  showScreen('endScreen');
+}
+</script>
+</body>
+</html>
