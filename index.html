@@ -3,22 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chibi Aquarium Dominator</title>
+  <title>Chibi Ocean Dominator - Deluxe Edition</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body { background: #021024; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; color: #fff; }
-    #game-container { position: relative; width: 800px; height: 500px; border: 4px solid #05b292; border-radius: 12px; box-shadow: 0 0 25px rgba(5, 178, 146, 0.4); overflow: hidden; }
+    body { background: #010a15; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; color: #fff; }
+    #game-container { position: relative; width: 800px; height: 500px; border: 4px solid #05b292; border-radius: 12px; box-shadow: 0 0 30px rgba(5, 178, 146, 0.4); overflow: hidden; }
     canvas { display: block; }
     .ui-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 15px; }
-    .hud { display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: bold; text-shadow: 1px 1px 3px #000; }
+    .hud { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: bold; text-shadow: 1px 1px 3px #000; }
     .btn { pointer-events: auto; background: #05b292; color: #fff; border: none; padding: 8px 16px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
     .btn:hover { background: #07d9b2; transform: translateY(-2px); }
-    .menu { position: absolute; inset: 0; background: rgba(2, 16, 36, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; pointer-events: auto; text-align: center; padding: 20px; }
-    .menu h1 { font-size: 32px; color: #07d9b2; text-shadow: 0 0 10px rgba(7,217,178,0.5); }
-    .menu p { font-size: 14px; color: #a5c4d4; max-width: 450px; line-height: 1.4; }
-    .diff-selector { display: flex; gap: 10px; margin: 5px 0; }
-    .diff-btn { background: #162a45; border: 2px solid #05b292; color: #fff; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .menu { position: absolute; inset: 0; background: rgba(1, 10, 21, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: auto; text-align: center; padding: 20px; }
+    .menu h1 { font-size: 30px; color: #07d9b2; text-shadow: 0 0 10px rgba(7,217,178,0.5); }
+    .menu p { font-size: 13px; color: #a5c4d4; max-width: 500px; }
+    .char-select { display: flex; gap: 15px; margin: 5px 0; }
+    .char-btn { background: #0b223d; border: 2px solid #05b292; border-radius: 10px; padding: 10px; cursor: pointer; color: #fff; text-align: center; width: 90px; transition: 0.2s; }
+    .char-btn.active { background: #05b292; border-color: #fff; transform: scale(1.05); }
+    .diff-selector { display: flex; gap: 10px; }
+    .diff-btn { background: #0b223d; border: 2px solid #05b292; color: #fff; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 12px; }
     .diff-btn.active { background: #05b292; }
+    .leaderboard { background: rgba(0,0,0,0.4); border-radius: 8px; padding: 8px 15px; font-size: 12px; width: 280px; text-align: left; margin-top: 5px; }
   </style>
 </head>
 <body>
@@ -28,23 +32,39 @@
   
   <div class="ui-overlay">
     <div class="hud">
-      <div>Score: <span id="score">0</span> | Level: <span id="level">1</span> | Reward: <span id="reward">None</span></div>
-      <button class="btn" id="mute-btn">🎵 Audio: ON</button>
+      <div>Score: <span id="score">0</span> | Loc: <span id="location">Great Barrier Reef</span></div>
+      <div>Reward: <span id="reward">None</span> | <button class="btn" id="mute-btn" style="padding:4px 10px; font-size:12px;">🎵 Audio: ON</button></div>
     </div>
   </div>
 
   <div id="menu" class="menu">
-    <h1>CHIBI AQUARIUM DOMINATOR</h1>
-    <p>Use <b>Arrow Keys / WASD</b> to swim smoothly. Press <b>SPACEBAR</b> for unlimited attack/dash! Collect Shells, Starfish, Seahorses, and Pearls.</p>
+    <h1>CHIBI OCEAN DOMINATOR</h1>
+    <p>Choose your Character, set difficulty, and conquer the ocean floor!</p>
+    
     <div>
-      <p style="margin-bottom: 5px; font-weight: bold;">Select Difficulty:</p>
+      <p style="font-weight:bold; margin-bottom:5px; font-size:13px;">Select Character:</p>
+      <div class="char-select">
+        <div class="char-btn active" data-char="fish"><b>Fish</b><br>🐟 Fast</div>
+        <div class="char-btn" data-char="shark"><b>Shark</b><br>🦈 Power</div>
+        <div class="char-btn" data-char="squid"><b>Squid</b><br>🦑 Agile</div>
+      </div>
+    </div>
+
+    <div>
+      <p style="font-weight:bold; margin-bottom:5px; font-size:13px;">Select Difficulty:</p>
       <div class="diff-selector">
         <button class="diff-btn active" data-diff="easy">Easy</button>
         <button class="diff-btn" data-diff="medium">Medium</button>
         <button class="diff-btn" data-diff="hard">Hard</button>
       </div>
     </div>
-    <button class="btn" id="start-btn" style="font-size: 18px; padding: 10px 25px;">PLAY GAME</button>
+
+    <button class="btn" id="start-btn" style="font-size: 18px; padding: 8px 25px;">PLAY GAME</button>
+
+    <div class="leaderboard">
+      <b style="color:#07d9b2;">🏆 Top Leaderboard Database:</b>
+      <div id="lb-list" style="margin-top:4px;">No High Scores Yet</div>
+    </div>
   </div>
 </div>
 
@@ -52,91 +72,303 @@
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 
-let gameState = 'menu'; // menu, playing, gameover
+let gameState = 'menu';
 let score = 0;
 let level = 1;
 let difficulty = 'easy';
+let selectedChar = 'fish';
 let audioMuted = false;
 
-// Web Audio API Setup
+// Audio Synth Setup
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 
-function initAudio() {
-  if (!audioCtx) audioCtx = new AudioCtx();
-}
-
+function initAudio() { if (!audioCtx) audioCtx = new AudioCtx(); }
 function playSound(type) {
   if (audioMuted || !audioCtx) return;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
-  
   if (type === 'attack') {
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.15);
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(700, audioCtx.currentTime + 0.15);
     gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
   } else if (type === 'eat') {
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(500, audioCtx.currentTime);
+    osc.type = 'sine'; osc.frequency.setValueAtTime(400, audioCtx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.1);
     gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-  } else if (type === 'gameover') {
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
-    osc.frequency.linearRampToValueAtTime(60, audioCtx.currentTime + 0.4);
-    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
   }
-  
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + 0.4);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.2);
 }
 
-// Difficulty Configs
-const DIFF = {
-  easy: { speedMult: 0.7, spawnRate: 90, playerAccel: 0.5 },
-  medium: { speedMult: 1.0, spawnRate: 65, playerAccel: 0.6 },
-  hard: { speedMult: 1.4, spawnRate: 40, playerAccel: 0.7 }
-};
-
-// Aquarium Themes per Level
-const THEMES = [
-  { top: '#4facfe', bottom: '#00f2fe', name: 'Shallow Reef' },
-  { top: '#09203f', bottom: '#537895', name: 'Coral Cove' },
-  { top: '#021024', bottom: '#052a4a', name: 'Deep Sea Abyss' }
+// Geographical Locations
+const LOCATIONS = [
+  { name: 'Great Barrier Reef', top: '#00c6ff', bottom: '#0072ff', sand: '#e6ca65' },
+  { name: 'Galapagos Rift', top: '#005bea', bottom: '#00c6fb', sand: '#9e8c6c' },
+  { name: 'Mariana Trench', top: '#021024', bottom: '#0b001a', sand: '#2c3e50' }
 ];
 
 // Controls
 const keys = {};
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
-  if (e.code === 'Space' && gameState === 'playing') {
-    player.attack();
-    e.preventDefault();
-  }
+  if (e.code === 'Space' && gameState === 'playing') { player.attack(); e.preventDefault(); }
 });
 window.addEventListener('keyup', e => keys[e.code] = false);
 
-// Player Chibi Fish
+// Player Class
 const player = {
   x: 400, y: 250, radius: 18, vx: 0, vy: 0, isAttacking: false, attackTimer: 0,
-  attack() {
-    this.isAttacking = true;
-    this.attackTimer = 18;
-    playSound('attack');
-  },
+  attack() { this.isAttacking = true; this.attackTimer = 18; playSound('attack'); },
   update() {
-    const accel = DIFF[difficulty].playerAccel;
-    if (keys['ArrowUp'] || keys['KeyW']) this.vy -= accel;
-    if (keys['ArrowDown'] || keys['KeyS']) this.vy += accel;
-    if (keys['ArrowLeft'] || keys['KeyA']) this.vx -= accel;
-    if (keys['ArrowRight'] || keys['KeyD']) this.vx += accel;
+    const spd = difficulty === 'easy' ? 0.6 : difficulty === 'medium' ? 0.7 : 0.8;
+    if (keys['ArrowUp'] || keys['KeyW']) this.vy -= spd;
+    if (keys['ArrowDown'] || keys['KeyS']) this.vy += spd;
+    if (keys['ArrowLeft'] || keys['KeyA']) this.vx -= spd;
+    if (keys['ArrowRight'] || keys['KeyD']) this.vx += spd;
 
+    this.vx *= 0.88; this.vy *= 0.88;
+    this.x += this.vx; this.y += this.vy;
+
+    if (this.isAttacking) { this.attackTimer--; if (this.attackTimer <= 0) this.isAttacking = false; }
+
+    this.x = Math.max(this.radius, Math.min(800 - this.radius, this.x));
+    this.y = Math.max(this.radius, Math.min(450 - this.radius, this.y));
+  },
+  draw() {
+    drawChibiSprite(ctx, this.x, this.y, this.radius, selectedChar, this.vx > 0 ? 1 : -1, this.isAttacking);
+  }
+};
+
+// Procedural Sprite Renderer
+function drawChibiSprite(context, x, y, radius, type, dir, isAttacking) {
+  context.save();
+  context.translate(x, y);
+  context.scale(dir, 1);
+
+  if (isAttacking) {
+    context.beginPath();
+    context.arc(0, 0, radius + 12, 0, Math.PI * 2);
+    context.fillStyle = 'rgba(255, 234, 167, 0.4)'; context.fill();
+    context.lineWidth = 2; context.strokeStyle = '#ffeaa7'; context.stroke();
+  }
+
+  if (type === 'fish') {
+    // Round Cute Chibi Fish
+    context.beginPath(); context.arc(0, 0, radius, 0, Math.PI * 2);
+    context.fillStyle = '#00d2ff'; context.fill();
+    context.lineWidth = 2; context.strokeStyle = '#fff'; context.stroke();
+    // Tail
+    context.beginPath(); context.moveTo(-radius, 0); context.lineTo(-radius - 10, -8); context.lineTo(-radius - 10, 8);
+    context.fillStyle = '#00d2ff'; context.fill(); context.stroke();
+  } else if (type === 'shark') {
+    // Gray Chibi Shark
+    context.beginPath(); context.ellipse(0, 0, radius * 1.2, radius * 0.8, 0, 0, Math.PI * 2);
+    context.fillStyle = '#7f8c8d'; context.fill();
+    context.lineWidth = 2; context.strokeStyle = '#fff'; context.stroke();
+    // Fin
+    context.beginPath(); context.moveTo(0, -radius * 0.8); context.lineTo(-radius * 0.4, -radius * 1.5); context.lineTo(radius * 0.3, -radius * 0.8);
+    context.fillStyle = '#7f8c8d'; context.fill(); context.stroke();
+  } else if (type === 'squid') {
+    // Pink Chibi Squid
+    context.beginPath(); context.arc(0, -radius * 0.1, radius * 0.85, Math.PI, 0);
+    context.fillStyle = '#ff7675'; context.fill();
+    context.lineWidth = 2; context.strokeStyle = '#fff'; context.stroke();
+    for (let i = -2; i <= 2; i++) {
+      context.beginPath(); context.arc(i * (radius * 0.3), radius * 0.5, 3, 0, Math.PI * 2);
+      context.fillStyle = '#ff7675'; context.fill();
+    }
+  }
+
+  // Chibi Big Eye
+  context.beginPath(); context.arc(radius * 0.3, -radius * 0.2, radius * 0.35, 0, Math.PI * 2);
+  context.fillStyle = '#fff'; context.fill();
+  context.beginPath(); context.arc(radius * 0.4, -radius * 0.2, radius * 0.15, 0, Math.PI * 2);
+  context.fillStyle = '#000'; context.fill();
+
+  context.restore();
+}
+
+let entities = [];
+let rewards = [];
+let time = 0;
+
+class SeaReward {
+  constructor(x, y) {
+    this.x = x; this.y = y;
+    const types = [
+      { name: 'Shell', pts: 1, type: 'shell' },
+      { name: 'Starfish', pts: 5, type: 'star' },
+      { name: 'Seahorse', pts: 10, type: 'seahorse' },
+      { name: 'Pearl', pts: 25, type: 'pearl' }
+    ];
+    const p = Math.random();
+    this.info = p > 0.95 ? types[3] : p > 0.8 ? types[2] : p > 0.5 ? types[1] : types[0];
+    this.radius = 12;
+  }
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    if (this.info.type === 'star') {
+      // 5-Point Star
+      ctx.beginPath(); ctx.fillStyle = '#ff7675';
+      for(let i=0; i<5; i++) {
+        ctx.lineTo(Math.cos((18+i*72)*Math.PI/180)*12, -Math.sin((18+i*72)*Math.PI/180)*12);
+        ctx.lineTo(Math.cos((54+i*72)*Math.PI/180)*5, -Math.sin((54+i*72)*Math.PI/180)*5);
+      }
+      ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
+    } else if (this.info.type === 'shell') {
+      // Scallop Shell
+      ctx.beginPath(); ctx.fillStyle = '#ffeaa7';
+      ctx.arc(0, 0, 10, Math.PI, 0); ctx.closePath();
+      ctx.fill(); ctx.strokeStyle = '#d63031'; ctx.stroke();
+    } else {
+      // Glowing Pearl
+      ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI*2);
+      ctx.fillStyle = '#a29bfe'; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+// Background Drawing (Coral, Waves, Seaweed)
+function drawOceanFloor(loc) {
+  // Water Gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, 500);
+  grad.addColorStop(0, loc.top); grad.addColorStop(1, loc.bottom);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 800, 500);
+
+  // Ocean Floor Sand
+  ctx.fillStyle = loc.sand;
+  ctx.beginPath(); ctx.moveTo(0, 460);
+  ctx.quadraticCurveTo(200, 440, 400, 460);
+  ctx.quadraticCurveTo(600, 480, 800, 450);
+  ctx.lineTo(800, 500); ctx.lineTo(0, 500); ctx.fill();
+
+  // Swaying Seaweed/Coral
+  for(let i=50; i<800; i+=120) {
+    ctx.beginPath();
+    ctx.strokeStyle = '#10ac84'; ctx.lineWidth = 6;
+    ctx.moveTo(i, 460);
+    const wave = Math.sin(time * 0.05 + i) * 15;
+    ctx.quadraticCurveTo(i + wave, 400, i + wave * 0.5, 360);
+    ctx.stroke();
+  }
+}
+
+// Leaderboard Database
+function updateLeaderboard(newScore) {
+  let lb = JSON.parse(localStorage.getItem('chibi_lb') || '[]');
+  if (newScore > 0) {
+    lb.push({ score: newScore, char: selectedChar, date: new Date().toLocaleDateString() });
+    lb.sort((a,b) => b.score - a.score);
+    lb = lb.slice(0, 3);
+    localStorage.setItem('chibi_lb', JSON.stringify(lb));
+  }
+  const lbEl = document.getElementById('lb-list');
+  lbEl.innerHTML = lb.map((entry, idx) => `#${idx+1} Score: ${entry.score} (${entry.char.toUpperCase()})`).join('<br>') || 'No High Scores Yet';
+}
+
+function loop() {
+  time++;
+  const loc = LOCATIONS[(level - 1) % LOCATIONS.length];
+  drawOceanFloor(loc);
+
+  if (gameState === 'playing') {
+    if (time % 80 === 0) {
+      const types = ['fish', 'shark', 'squid'];
+      entities.push({
+        x: Math.random() < 0.5 ? -30 : 830,
+        y: Math.random() * 380 + 40,
+        radius: 12 + Math.random() * 25,
+        vx: (Math.random() * 2 + 1) * (Math.random() < 0.5 ? 1 : -1),
+        type: types[Math.floor(Math.random() * types.length)]
+      });
+    }
+
+    player.update();
+    player.draw();
+
+    // Rewards Loop
+    for(let i = rewards.length - 1; i >= 0; i--) {
+      const r = rewards[i]; r.draw();
+      if (Math.hypot(player.x - r.x, player.y - r.y) < player.radius + r.radius) {
+        score += r.info.pts;
+        document.getElementById('score').innerText = score;
+        document.getElementById('reward').innerText = `${r.info.name} (+${r.info.pts})`;
+        playSound('eat');
+        rewards.splice(i, 1);
+      }
+    }
+
+    // Entities Loop
+    for(let i = entities.length - 1; i >= 0; i--) {
+      const e = entities[i]; e.x += e.vx;
+      drawChibiSprite(ctx, e.x, e.y, e.radius, e.type, e.vx > 0 ? 1 : -1, false);
+
+      if (Math.hypot(player.x - e.x, player.y - e.y) < player.radius + e.radius * 0.8) {
+        if (player.isAttacking || player.radius > e.radius) {
+          score += 10;
+          if (score % 40 === 0) {
+            level++;
+            document.getElementById('location').innerText = LOCATIONS[(level - 1) % LOCATIONS.length].name;
+          }
+          rewards.push(new SeaReward(e.x, e.y));
+          entities.splice(i, 1);
+          playSound('eat');
+          document.getElementById('score').innerText = score;
+        } else {
+          gameState = 'gameover';
+          updateLeaderboard(score);
+          document.getElementById('menu').style.display = 'flex';
+          document.getElementById('menu').querySelector('h1').innerText = 'GAME OVER';
+        }
+      }
+      if (e.x < -50 || e.x > 850) entities.splice(i, 1);
+    }
+  }
+
+  requestAnimationFrame(loop);
+}
+
+// UI Selectors
+document.querySelectorAll('.char-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedChar = btn.dataset.char;
+  });
+});
+
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    difficulty = btn.dataset.diff;
+  });
+});
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  initAudio();
+  score = 0; level = 1; gameState = 'playing';
+  player.radius = 18; player.x = 400; player.y = 250;
+  entities = []; rewards = [];
+  document.getElementById('score').innerText = 0;
+  document.getElementById('location').innerText = LOCATIONS[0].name;
+  document.getElementById('menu').style.display = 'none';
+});
+
+document.getElementById('mute-btn').addEventListener('click', (e) => {
+  audioMuted = !audioMuted;
+  e.target.innerText = `🎵 Audio: ${audioMuted ? 'OFF' : 'ON'}`;
+});
+
+updateLeaderboard(0);
+loop();
+</script>
+</body>
+</html>
     this.vx *= 0.88;
     this.vy *= 0.88;
     this.x += this.vx;
